@@ -298,7 +298,7 @@ export function Analytics({ transactions, categories, onDrilldown }: AnalyticsPr
               label={({ name, percent }) =>
                 (percent ?? 0) > 0.04 ? `${name} ${((percent ?? 0) * 100).toFixed(0)}%` : ''
               }
-              labelLine={(percent: number) => (percent ?? 0) > 0.04}
+              labelLine={false}
             >
               {byCategory.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.color} />

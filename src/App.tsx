@@ -14,6 +14,7 @@ import { Upload, Map as MapIcon, List, BarChart3, Activity, CreditCard, Target, 
 import * as storage from './storage';
 import { loadCategoriesFromYaml } from './utils/categoryLoader';
 import { useToast } from './context/ToastContext';
+import { parseAmount } from './utils/parseAmount';
 
 const VIEW_MESSAGES: Record<AppView, { title: string; sub: string }> = {
   upload:        { title: 'Preparing upload…',          sub: 'Getting ready for your data' },
@@ -107,10 +108,9 @@ function App() {
     const savingsKeywords = ['savings', 'transfer to savings', 'deposit', 'investment'];
 
     const parsed: Transaction[] = rawData.map((row, index) => {
-      const rawAmount  = row[amountIdx]?.replace(/[^0-9.-]/g, '') || '0';
-      const rawBalance = balanceIdx >= 0 ? row[balanceIdx]?.replace(/[^0-9.-]/g, '') : undefined;
+      const balance    = balanceIdx >= 0 ? parseAmount(row[balanceIdx]) : NaN;
       const rawType    = typeIdx >= 0 ? row[typeIdx]?.toLowerCase() : undefined;
-      const amount     = parseFloat(rawAmount);
+      const amount     = parseAmount(row[amountIdx]);
       const payee      = row[payeeIdx] || 'Unknown';
       const description = descIdx >= 0 ? row[descIdx] : undefined;
       const isSaving   = amount > 0 && savingsKeywords.some(kw =>
@@ -130,7 +130,7 @@ function App() {
         category: undefined,
         tags: [],
         account: accountIdx >= 0 ? row[accountIdx] : undefined,
-        balance: rawBalance ? parseFloat(rawBalance) : undefined,
+        balance: Number.isNaN(balance) ? undefined : balance,
         reference: refIdx >= 0 ? row[refIdx] : undefined,
         isSaving,
       };

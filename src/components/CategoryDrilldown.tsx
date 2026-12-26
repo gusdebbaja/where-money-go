@@ -470,7 +470,7 @@ export function CategoryDrilldown({ transactions, categories, initialCategory, i
                   <XAxis type="number" tickFormatter={(v) => formatCurrency(v, userCurrency).replace(/\.\d+/, '')} />
                   <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v: number) => formatAmount(v)} />
-                  <Bar dataKey="amount" cursor="pointer" onClick={(d) => setSelectedPayee(prev => prev === d.name ? null : d.name)}>
+                  <Bar dataKey="amount" cursor="pointer" onClick={(d) => setSelectedPayee(prev => prev === d.name ? null : d.name ?? null)}>
                     {payeeData.slice(0, 15).map((entry, i) => (
                       <Cell key={i} fill={entry.color} opacity={selectedPayee && selectedPayee !== entry.name ? 0.35 : 1} />
                     ))}
@@ -490,7 +490,7 @@ export function CategoryDrilldown({ transactions, categories, initialCategory, i
                     cy="50%"
                     outerRadius={110}
                     cursor="pointer"
-                    onClick={(d) => setSelectedPayee(prev => prev === d.name ? null : d.name)}
+                    onClick={(d) => setSelectedPayee(prev => prev === d.name ? null : d.name ?? null)}
                     label={({ name, percent }) => (percent ?? 0) > 0.06 ? `${name} ${((percent ?? 0) * 100).toFixed(0)}%` : ''}
                   >
                     {payeeData.slice(0, 10).map((entry, i) => (
