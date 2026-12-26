@@ -26,8 +26,9 @@ export function normalize(account: string, raw: RawTransaction[]): BankTransacti
       const out = t.credit_debit_indicator === 'DBIT';
       const date = t.booking_date ?? t.value_date ?? t.transaction_date ?? '';
       const amount = (out ? -1 : 1) * Math.abs(Number(t.transaction_amount.amount));
+      const description = t.remittance_information?.join(' ') ?? '';
       const payee = (out ? t.creditor?.name : t.debtor?.name)
-        || t.remittance_information?.join(' ') || 'Unknown';
+        || description || 'Unknown';
       let reference = t.entry_reference;
       if (!reference) {
         const hash = createHash('sha256').update(JSON.stringify([date, amount, payee])).digest('hex').slice(0, 16);
@@ -35,7 +36,7 @@ export function normalize(account: string, raw: RawTransaction[]): BankTransacti
         seen.set(hash, n + 1);
         reference = `${hash}-${n}`;
       }
-      return { id: `${account}:${reference}`, account, date, amount, currency: t.transaction_amount.currency, payee };
+      return { id: `${account}:${reference}`, account, date, amount, currency: t.transaction_amount.currency, payee, description };
     });
 }
 
@@ -63,7 +64,11 @@ export async function finishConsent(api: Api, store: Store, code: string, state:
     throw new Error('Unknown or expired sign-in attempt');
   }
   store.remove('pendingState');
-  const session = await api<{ accounts: { uid: string; identification_hash?: string }[] }>('/sessions', { code });
+  const session = await api<{
+    accounts: { uid: string; identification_hash?: string }[];
+    access?: { valid_until?: string };
+  }>('/sessions', { code });
+  store.set('validUntil', session.access?.valid_until ?? null);
   const accounts: Account[] = session.accounts.map((a) => ({ uid: a.uid, key: a.identification_hash ?? a.uid }));
   store.set('accounts', accounts);
   return accounts.length;
@@ -71,7 +76,7 @@ export async function finishConsent(api: Api, store: Store, code: string, state:
 
 export async function sync(api: Api, store: Store, days = 30): Promise<number> {
   const accounts = store.get<Account[]>('accounts');
-  if (!accounts?.length) throw new Error('No bank connected. Run: npm run bank:connect');
+  if (!accounts?.length) throw new Error('No bank connected yet');
   const from = new Date(Date.now() - days * DAY).toISOString().slice(0, 10);
   let total = 0;
   for (const account of accounts) {

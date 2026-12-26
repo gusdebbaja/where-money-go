@@ -9,13 +9,13 @@
     "server:watch": "tsx watch server/index.ts",
     "build": "tsc -b && vite build",
     "test": "tsx --test tests/*.test.ts",
-    "bank:connect": "tsx --env-file=.env server/bank/cli.ts connect",
-    "bank:sync": "tsx --env-file=.env server/bank/cli.ts sync",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "bank:start": "tsx --env-file=.env server/bank/start.ts"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@tailwindcss/vite": "^4.1.17",
     "@types/papaparse": "^5.5.0",
     "@types/react-window": "^1.8.8",
@@ -25,6 +25,7 @@
     "echarts-for-react": "^3.0.5",
     "express": "^5.2.1",
     "fast-check": "^4.5.3",
+    "jose": "^6.3.1",
     "js-yaml": "^4.1.1",
     "lucide-react": "^0.554.0",
     "papaparse": "^5.5.3",
@@ -32,11 +33,13 @@
     "react-dom": "^19.2.0",
     "react-window": "^2.2.3",
     "recharts": "^3.5.0",
-    "tailwindcss": "^4.1.17"
+    "tailwindcss": "^4.1.17",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "^5.0.6",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
