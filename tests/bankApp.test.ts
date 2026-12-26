@@ -6,7 +6,8 @@ import { accessVerifier } from '../server/bank/access';
 import { createApp } from '../server/bank/app';
 import type { Api } from '../server/bank/client';
 import { openStore, type BankTransaction } from '../server/bank/store';
-import { categorized, periods } from '../server/bank/report';
+import { categorized, periods, recurring } from '../server/bank/report';
+import { sync } from '../server/bank/sync';
 
 const tx = (id: string, date: string, amount: number, payee: string, description = ''): BankTransaction =>
   ({ id, date, amount, payee, description, account: 'a', currency: 'SEK' });
@@ -52,4 +53,41 @@ test('the connector answers only with a valid Access token', async () => {
     if (status === 200) assert.match(JSON.parse(body).result.structuredContent.csv, /Shop, ""A""/);
     server.close();
   }
+});
+
+test('money moved between own accounts is left out', () => {
+  const store = openStore(':memory:');
+  store.save([
+    tx('out', '2026-12-01', -500, 'Savings'), { ...tx('in', '2026-12-02', 500, 'Me'), account: 'b' },
+    tx('shop', '2026-12-01', -90, 'Shop'), tx('refund', '2026-12-02', 90, 'Shop'), // same account: not a transfer
+  ]);
+  const byId = Object.fromEntries(categorized(store).map((t) => [t.id, t.category]));
+  assert.deepEqual([byId.out, byId.in, byId.shop], ['c11', 'c11', 'c10']);
+});
+
+test('finds monthly payments and ignores irregular or stopped ones', () => {
+  const store = openStore(':memory:');
+  store.save([
+    tx('1', '2026-10-31', -189, 'HBO 26-10-31'), tx('2', '2026-11-30', -189, 'HBO 26-11-30'),
+    tx('3', '2026-12-01', -300, 'ICA'), tx('4', '2026-12-05', -310, 'ICA'),
+    tx('5', '2026-08-01', -50, 'Old'), tx('6', '2026-09-01', -50, 'Old'),
+  ]);
+  const found = recurring(categorized(store), '2026-12-26');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].nextExpected.date, '2026-12-30');
+});
+
+test('keeps the spendable balance, and survives a failed balance call', async () => {
+  const store = openStore(':memory:');
+  store.set('accounts', [{ uid: 'u', key: 'k', name: 'Salary account' }]);
+  let fail = false;
+  const api = (async (path: string) => {
+    if (!path.endsWith('/balances')) return { transactions: [] };
+    if (fail) throw new Error('down');
+    return { balances: ['CLBD', 'ITAV'].map((type, i) => ({ balance_type: type, balance_amount: { amount: `${i + 1}`, currency: 'SEK' } })) };
+  }) as Api;
+  await sync(api, store);
+  fail = true;
+  await sync(api, store);
+  assert.equal(store.get<{ amount: number }[]>('balances')![0].amount, 2);
 });

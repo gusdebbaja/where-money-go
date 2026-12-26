@@ -65,11 +65,13 @@ export async function finishConsent(api: Api, store: Store, code: string, state:
   }
   store.remove('pendingState');
   const session = await api<{
-    accounts: { uid: string; identification_hash?: string }[];
+    accounts: { uid: string; identification_hash?: string; name?: string; product?: string }[];
     access?: { valid_until?: string };
   }>('/sessions', { code });
   store.set('validUntil', session.access?.valid_until ?? null);
-  const accounts: Account[] = session.accounts.map((a) => ({ uid: a.uid, key: a.identification_hash ?? a.uid }));
+  const accounts: Account[] = session.accounts.map((a) => ({
+    uid: a.uid, key: a.identification_hash ?? a.uid, name: a.name || a.product || 'Account',
+  }));
   store.set('accounts', accounts);
   return accounts.length;
 }
@@ -94,5 +96,42 @@ export async function sync(api: Api, store: Store, days = 30): Promise<number> {
     store.save(rows);
     total += rows.length;
   }
+  await syncBalances(api, store, accounts);
   return total;
+}
+
+export interface Balance { account: string; amount: number; currency: string; type: string; date: string | null }
+
+interface RawBalance {
+  balance_type: string;
+  balance_amount: { amount: string; currency: string };
+  reference_date?: string | null;
+}
+
+// what can be spent now comes first, booked figures after
+const PREFERRED = ['ITAV', 'CLAV', 'ITBD', 'CLBD'];
+
+async function syncBalances(api: Api, store: Store, accounts: Account[]) {
+  const previous = store.get<Balance[]>('balances') ?? [];
+  const result: Balance[] = [];
+  for (const account of accounts) {
+    const name = account.name ?? 'Account';
+    try {
+      const { balances } = await api<{ balances: RawBalance[] }>(`/accounts/${account.uid}/balances`);
+      const rank = (b: RawBalance) => (PREFERRED.indexOf(b.balance_type) + 1) || PREFERRED.length + 1;
+      const best = [...balances].sort((a, b) => rank(a) - rank(b))[0];
+      if (best) {
+        result.push({
+          account: name, amount: Number(best.balance_amount.amount), currency: best.balance_amount.currency,
+          type: best.balance_type, date: best.reference_date ?? null,
+        });
+      }
+    } catch (error) {
+      // transactions are already saved; keep the last known balance
+      console.error((error as Error).message);
+      const old = previous.find((b) => b.account === name);
+      if (old) result.push(old);
+    }
+  }
+  store.set('balances', result);
 }

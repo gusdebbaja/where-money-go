@@ -15,6 +15,7 @@ export interface BankTransaction {
 export interface Account {
   key: string; // stays the same across consents
   uid: string; // changes with every consent
+  name?: string;
 }
 
 export function openStore(path: string) {
