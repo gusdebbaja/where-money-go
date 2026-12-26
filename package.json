@@ -9,6 +9,8 @@
     "server:watch": "tsx watch server/index.ts",
     "build": "tsc -b && vite build",
     "test": "tsx --test tests/*.test.ts",
+    "bank:connect": "tsx --env-file=.env server/bank/cli.ts connect",
+    "bank:sync": "tsx --env-file=.env server/bank/cli.ts sync",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",

@@ -45,3 +45,8 @@ Thumbs.db
 
 .qodo
 .vscode
+
+# local secrets and bank data
+.env
+*.pem
+data/
