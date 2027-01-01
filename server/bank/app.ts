@@ -50,8 +50,8 @@ function mcpServer(api: Api, store: Store) {
   });
 
   server.registerTool('set_budget', {
-    description: 'Set the budget per salary period for a category. 0 removes it.',
-    inputSchema: { category, limit: z.number().min(0) },
+    description: 'Set the budget per salary period for a category, or several joined with +. 0 removes it.',
+    inputSchema: { category: z.string().regex(/^[\w-]+(\+[\w-]+)*$/).max(120), limit: z.number().min(0) },
   }, async ({ category: key, limit }) => {
     const next = budgets();
     if (limit) next[key] = limit;

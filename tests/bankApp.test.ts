@@ -91,3 +91,11 @@ test('keeps the spendable balance, and survives a failed balance call', async ()
   await sync(api, store);
   assert.equal(store.get<{ amount: number }[]>('balances')![0].amount, 2);
 });
+
+test('one budget can cover several categories', () => {
+  const store = openStore(':memory:');
+  store.save([tx('1', '2026-12-23', 40000, 'Work', 'Lön'), tx('2', '2026-12-24', -100, 'A'), tx('3', '2026-12-24', -50, 'B')]);
+  store.setRule('2', 'c02_01');
+  store.setRule('3', 'c13');
+  assert.equal(periods(categorized(store), { 'c02+c13': 200 })[0].budgets[0].used, 150);
+});

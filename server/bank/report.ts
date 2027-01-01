@@ -114,10 +114,10 @@ export function periods(rows: ReturnType<typeof categorized>, budgets: Record<st
       if (t.category.startsWith('c08')) income += t.amount;
       else if (!t.category.startsWith('c07')) spent[t.category] = (spent[t.category] ?? 0) - t.amount;
     }
-    // a budget on "c01" covers c01_01, c01_02 and so on
+    // a budget on "c01" covers c01_01, c01_02 and so on; "c02+c13" is one budget for both
     const budgetStatus = Object.entries(budgets).map(([category, limit]) => {
       const used = Object.entries(spent)
-        .filter(([c]) => c === category || c.startsWith(`${category}_`))
+        .filter(([c]) => category.split('+').some((part) => c === part || c.startsWith(`${part}_`)))
         .reduce((sum, [, v]) => sum + v, 0);
       return { category, limit, used, left: limit - used };
     });
