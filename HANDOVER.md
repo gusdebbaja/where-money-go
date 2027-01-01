@@ -7,7 +7,7 @@ He often reads on a phone, so keep replies short.
 ## Goal
 Sync SEB transactions through Enable Banking into a local database, and expose them as an MCP
 connector so the existing claude.ai dashboard can read them instead of the paid Bilance app.
-Later: a mobile app (React Native with Expo was suggested; nothing started).
+Later: a mobile app (see "Mobile app" below; nothing started).
 
 ## Rules
 - Never print, read into chat or commit the private key, `.env` or `data/`. Don't run `cat .env`.
@@ -74,6 +74,36 @@ MCP tools: `query_transactions`, `get_recurring_payments`, `get_balances`, `get_
 - The React app does not read `data/bank.db`. Its own server (`server/index.ts`) has no login
   and open CORS: never put it behind the tunnel.
 - `server/index.js` and `server/package.json` look like stale leftovers.
+
+## Categories from Bilance
+Jamel has `bilance-categories.json` (payee to category, from a 24 Dec export). It is personal data:
+put it in `data/` (gitignored), never commit it. Then run
+`npx tsx scripts/import-rules.ts data/bilance-categories.json`.
+Rules match text in the bank's payee or description, which may be spelled differently from Bilance,
+so check what is still `c10` after the first sync. Go through the `review` list with him.
+
+## Mobile app (proposal, not yet agreed or built)
+Confirm scope with Jamel before writing code.
+
+**Architecture**
+- One backend: the existing server and `data/bank.db` stay the only source of truth. Bank keys never reach the phone.
+- Add a small JSON API beside `/mcp`, reusing `report.ts`, so app and dashboard show the same numbers.
+- Put it behind Cloudflare Access on the same hostname. How the app signs in (Access login in a browser
+  flow, then sending the token) must be designed and checked first.
+- App: React Native with Expo (one codebase for Android and iPhone). Keeping it installed on an iPhone
+  likely needs a paid Apple developer account (about 99 USD a year); a web app added to the home screen is the free first step.
+- The app caches the last data for offline reading.
+
+**Features, in suggested order**
+1. Overview per salary period: income, spent, saved, left; balances.
+2. Transactions: list, search, change category, remember it for the payee, exclude one-offs.
+3. Categorisation: names for categories, custom categories (Wife, Debt repayment, Xmas gifts),
+   an "uncategorised" queue. Today the server only has ids and rules.
+4. Budgets per salary period: set, progress, over-budget warning.
+5. Subscriptions: detected list, next date, mark as cancelled.
+6. Savings: amount per period, goals (goals need new tables).
+7. Bills to come, such as Klarna, entered by hand: due date, paid or not.
+8. Notifications: consent about to expire, over budget, bill due.
 
 ## The dashboard
 claude.ai artifact "Jamel spending dashboard" (`d0a1ece5-411e-4fd0-83f2-5efe1e48204f`).
