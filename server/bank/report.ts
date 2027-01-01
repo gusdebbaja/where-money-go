@@ -2,15 +2,15 @@ import type { BankTransaction, Store } from './store';
 
 /** Category ids match Bilance's, so the existing dashboard can read this data unchanged. */
 export const CATEGORY_HELP =
-  'c01_01 groceries, c01_02 restaurant, c01_03 alcohol/tobacco, c01_04 delivery, c01_05 coffee, c02 shopping, ' +
+  'c01_01 groceries, c01_02 restaurant, c01_03 alcohol/tobacco, c01_04 coffee/snacks, c01_05 food delivery, c02 shopping, ' +
   'c03_01 rent, c04 transport, c06_03 loan, c07 savings, c08_01 salary, c08 other income, c10 uncategorised, ' +
   'c11 own transfer (left out), c12 health, c13 kids';
 
 const DEFAULTS: [RegExp, string][] = [
   [/\b(ica|willys|coop|hemk[öo]p|lidl)\b/i, 'c01_01'],
   [/systembolaget/i, 'c01_03'],
-  [/espresso house|waynes/i, 'c01_05'],
-  [/foodora|wolt|uber ?eats/i, 'c01_04'],
+  [/espresso house|waynes/i, 'c01_04'],
+  [/foodora|wolt|uber ?eats/i, 'c01_05'],
   [/circle k|\bokq8\b|st1|preem|\bsj\b|\bsl\b/i, 'c04'],
   [/apotek/i, 'c12'],
 ];
